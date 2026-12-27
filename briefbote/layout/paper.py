@@ -6,7 +6,7 @@ Chromium-based generator and the print of a browser repeat an element fixed to t
 running head and foot, paints the head over the text of the page and no part of the document into the margins; there
 the sheet is cut in three: the top margin from the running head, where no text stands, the zone of the foot from the
 running foot, below its text, and the area between them from a background of the document, which repeats a tile as
-high as the text of a page (templates/includes/briefbote/paper.html, docs/architektur.md).
+high as the text of a page (first_page.html, footer.html and style.html of the templates, docs/architektur.md).
 
 Nothing of a file but its bytes reaches a printout: the kind is read from the content, and an SVG that could load
 anything, from the site or elsewhere, is not used.

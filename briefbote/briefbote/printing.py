@@ -20,7 +20,7 @@ from frappe.contacts.doctype.address.address import get_default_address
 from frappe.utils import cint, flt, formatdate, getdate, strip_html
 
 from briefbote.invoice import advances, completeness, document, self_billing, taxes
-from briefbote.layout import columns, din5008, font, letter, logo, medium, metrics, status, theme
+from briefbote.layout import columns, din5008, font, letter, logo, medium, metrics, paper, status, theme
 
 SETTINGS = "Business Document Settings"
 FONTS = Path(__file__).resolve().parents[1] / "public" / "fonts"
@@ -41,6 +41,13 @@ FOOT_PIXELS = 87
 FOOTER_ZONE = 36
 FOOT_HEIGHT = FOOT_PIXELS * 25.4 / 96
 BOTTOM_MARGIN = {"chrome": round(FOOTER_ZONE - FOOT_HEIGHT, 3)}
+# On a letter paper image the foot is as high as its zone, in whole CSS pixels, so that the image in it reaches the
+# edge of the sheet: the Chromium-based generator prints the foot as a page of its own, as high as the foot and the
+# margin below it, and clips what the foot holds at its height. The margin below is the rest, a fraction of a pixel.
+PAPER_FOOT_PIXELS = int(FOOTER_ZONE * 96 / 25.4)
+PAPER_BOTTOM_MARGIN = {"chrome": round(FOOTER_ZONE - PAPER_FOOT_PIXELS * 25.4 / 96, 3)}
+# The images of the letter paper in the settings: that of the first page, that of the pages that follow.
+PAPER_IMAGES = ("paper_first", "paper_following")
 # The lines of a description in the editor of ERPNext, which strip_html would join into one.
 BREAKS = re.compile(r"<br\s*/?>|</p>|</div>|</li>", re.IGNORECASE)
 
@@ -188,6 +195,25 @@ def company_particulars(company: str, config) -> letter.Company:
 	)
 
 
+@lru_cache(maxsize=8)
+def _paper(content: bytes) -> paper.Judged:
+	"""An image of the letter paper as briefbote/layout/paper.py judges it, kept for the files last printed with."""
+	return paper.judge(content)
+
+
+def paper_images(config) -> tuple[paper.Judged, ...]:
+	"""The images of the letter paper, that of the first page and that of the following pages, each as the app
+	judges it; none where the settings choose other paper."""
+	if not paper.chosen(config.get("stationery")):
+		return ()
+	return tuple(_paper(_file_content(config.get(field))) for field in PAPER_IMAGES)
+
+
+@lru_cache(maxsize=4)
+def _sheet(first: paper.Judged, following: paper.Judged) -> dict:
+	return paper.sheet(first, following, TOP_MARGIN, FOOTER_ZONE)
+
+
 def _file_content(url: str | None) -> bytes:
 	"""A file of the settings, a logo or a font, from the files of the site, or nothing where it cannot be read."""
 	if not url:
@@ -256,13 +282,22 @@ def briefbote_letter(doc, no_letterhead=0) -> dict:
 	config = settings(doc.company)
 	company = company_particulars(doc.company, config)
 	form = din5008.form(config.letter_form)
-	own_paper = config.stationery == BLANK_PAPER and not pre_printed(no_letterhead)
+	images = paper_images(config)
+	# Without a usable image of the first page the letter paper image is blank paper: the app prints its letterhead
+	# and its footer, and no document goes out without the particulars of the company.
+	blank = config.stationery == BLANK_PAPER or (bool(images) and not images[0].usable)
+	own_paper = blank and not pre_printed(no_letterhead)
+	sheet = dict(_sheet(*images)) if images and not blank and not pre_printed(no_letterhead) else {}
 	address = recipient(doc, company.country)
-	footer = letter.foot_blocks(company, t) if own_paper else []
+	footer = (
+		letter.foot_blocks(company, t) if own_paper or (sheet and cint(config.get("paper_footer"))) else []
+	)
 	height = theme.logo_height(flt(config.get("logo_height")), form.letterhead_height, TOP_MARGIN)
 	returned = letter.return_address(company) if cint(config.print_return_address) else None
 	generator = frappe.form_dict.get("pdf_generator") or ""
-	bottom = BOTTOM_MARGIN.get(generator, FOOTER_ZONE)
+	bottom = (PAPER_BOTTOM_MARGIN if sheet else BOTTOM_MARGIN).get(generator, FOOTER_ZONE)
+	if sheet:
+		sheet["foot_pixels"] = PAPER_FOOT_PIXELS
 	request = getattr(frappe.local, "request", None)
 	way = medium.medium(request.path if request else None)
 	own_faces = company_font_faces(config)
@@ -277,6 +312,7 @@ def briefbote_letter(doc, no_letterhead=0) -> dict:
 		"foot_zone": FOOTER_ZONE,
 		"page_line_clearance": BOTTOM_MARGIN["chrome"],
 		"own_paper": own_paper,
+		"paper": sheet,
 		"fold_marks": cint(config.print_fold_marks),
 		"return_address": returned.lines if returned else (),
 		"return_size": float(returned.size) if returned else 0,

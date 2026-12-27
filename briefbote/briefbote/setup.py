@@ -75,6 +75,12 @@ def _company(company: str) -> checks.Company:
 		logo_readable=not config.logo or bool(printing.logo_proportions(config.logo)),
 		return_address_fits=not config.print_return_address or letter.return_address(particulars).fits,
 		foot_overflows=_foot_overflows(particulars),
+		paper_images=tuple(
+			(_(config.meta.get_label(field)), judged)
+			for field, judged in zip(printing.PAPER_IMAGES, printing.paper_images(config), strict=False)
+		),
+		paper_footer=bool(cint(config.get("paper_footer"))),
+		paper_footer_label=_(config.meta.get_label("paper_footer")),
 		font_files=tuple(
 			(_(config.meta.get_label(field)), judged)
 			for field, (_content, judged) in zip(

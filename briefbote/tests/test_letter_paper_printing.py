@@ -3,7 +3,6 @@ printout, in the way of its generator, the content stands as on pre-printed pape
 leaves the printouts those of blank paper."""
 
 import re
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
@@ -23,7 +22,7 @@ NO_IMAGE = "/files/briefbote-proof-no-paper.png"
 LOADING = "/files/briefbote-proof-paper-loading.svg"
 WIDE = "/files/briefbote-proof-paper-wide.png"
 HEAD = re.compile(r'<div id="header-html"[^>]*>(.*?)\n</div>\n', re.DOTALL)
-FOOT = re.compile(r'<div id="footer-html"[^>]*>(.*)\n</div>\n', re.DOTALL)
+FOOT = re.compile(r'<div id="footer-html"[^>]*>(.*?)\n</div>\n', re.DOTALL)
 DATA = re.compile(r"data:image/[a-z+]+;base64,[A-Za-z0-9+/=]+")
 
 
@@ -55,12 +54,13 @@ class LetterPaperTest(IntegrationTestCase):
 		):
 			return printing.briefbote_letter(self.invoice(), no_letterhead)
 
-	def html(self, values: dict, generator: str, path: str = "") -> str:
-		request = SimpleNamespace(path=path) if path else getattr(frappe.local, "request", None)
+	def html(self, values: dict, generator: str, way: str = medium.PDF) -> str:
+		"""The printout of the invoice on the way of a PDF generator, of the preview or of the print of a browser,
+		which the app tells apart by the path of the request (briefbote/layout/medium.py)."""
 		with (
 			print_language("de"),
 			settings_of(documents.COMPANY, values),
-			patch.object(frappe.local, "request", request, create=True),
+			patch.object(printing.medium, "medium", return_value=way),
 		):
 			html = frappe.get_print("Sales Invoice", INVOICE, "Rechnung", pdf_generator=generator)
 		return LINK.sub("", SCRIPT.sub("", html))
@@ -153,7 +153,7 @@ class LetterPaperTest(IntegrationTestCase):
 		body = HEAD.sub("", FOOT.sub("", html))
 		self.assertIn(f"url({sheet['tile']})", body)
 		self.assertIn(f'<div class="bb-paper-page"><img src="{sheet["first"]}" alt=""></div>', body)
-		self.assertNotIn("bb-paper-fixed", html)
+		self.assertNotIn('class="bb-paper-fixed"', html)
 		self.assertTrue(body.rstrip().endswith("</html>"))
 		self.assertEqual(html.count('<div class="bb-paper-end"></div>'), 1)
 		self.assertLess(html.index('id="footer-html"'), html.index('<div class="bb-paper-end"></div>'))
@@ -185,8 +185,8 @@ class LetterPaperTest(IntegrationTestCase):
 				self.assertNotIn("briefbote-proof-paper", html)
 
 	def test_the_preview_shows_the_first_page_and_the_browser_prints_the_image_on_every_page(self):
-		screen = self.html(documents.LETTER_PAPER, "", path=f"/api/method/{medium.PREVIEW}")
-		browser = self.html(documents.LETTER_PAPER, "", path="/printview")
+		screen = self.html(documents.LETTER_PAPER, "", medium.SCREEN)
+		browser = self.html(documents.LETTER_PAPER, "", medium.BROWSER)
 		self.assertIn('class="bb-paper-page"', screen)
 		self.assertNotIn('class="bb-paper-fixed"', screen)
 		self.assertIn('class="bb-paper-fixed"', browser)
