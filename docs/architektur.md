@@ -15,6 +15,7 @@ briefbote/                         Repository
 │   │   ├── columns.py             Breiten der Spalten aus ihrem Inhalt
 │   │   ├── status.py              Markierung von Entwurf und Storno
 │   │   ├── logo.py                Größe eines Logos aus PNG, JPEG oder SVG und seine Fläche im Briefkopf
+│   │   ├── paper.py               Briefpapier als Bild: welche Dateien brauchbar sind und die Teile des Blatts, die jeder Generator malt
 │   │   ├── font.py                Breiten und Zeichenvorrat einer Schriftdatei des Unternehmens (TrueType, OpenType), ohne Schriftbibliothek gelesen
 │   │   ├── metrics.py             Breite einer Zeile in Inter oder in der Schrift des Unternehmens, aus den Maßen der Schrift
 │   │   ├── medium.py              Weg eines Ausdrucks: PDF-Generator, Vorschau oder Druck des Browsers, und wie die Marken auf jede Seite kommen
@@ -132,6 +133,27 @@ Die Browsertests (`briefbote/tests/e2e`, Playwright mit Chromium) klicken in der
 Der Generator auf Chromium-Basis der CI ist nicht der des Container-Images: Schrift und Laufweite können dort anders rendern. Für die ausgelieferte Umgebung ist der Test der Site im Image der Nachweis.
 
 Frappe v16.60.2 rechnet im Generator auf Chromium-Basis den Abstand `header-spacing` als Zeichenkette zur Höhe eines laufenden Kopfs (`browser.py`, behoben in 16.61.0). Dieser Code läuft nur, wenn das HTML ein Element mit der ID `header-html` hat; kein Druckformat von Briefbote gibt dem Generator auf Chromium-Basis eines, gleich ob Briefpapier, Logo oder Anlage. Nur das HTML für wkhtmltopdf hat eines, den Kopf mit den Falz- und Lochmarken; `briefbote/tests/test_templates.py` hält fest, dass es der einzige ist, und `briefbote/tests/test_printing.py` druckt das HTML für beide Generatoren und prüft es.
+
+## Briefpapier als Bild
+
+Wählt ein Unternehmen „Briefpapier als Bild“ ([Einrichtung](einrichtung.md#briefpapier-als-bild)), liegt hinter jeder Seite das Bild des Blatts, auf der ersten Seite das eine, auf den folgenden das andere. `briefbote/layout/paper.py` beurteilt die Dateien (PNG, JPEG, SVG, bis 512 kB, ein SVG ohne Verweise nach außen und ohne Skript) und gibt die Teile des Blatts als Daten zurück; `printing.py` reicht sie als `letter.paper` an das Stylesheet. Der Inhalt steht wie für vorgedrucktes Papier (`own_paper` ist falsch), der Fuß der App druckt, solange die Einstellung ihn nicht ausschaltet.
+
+Keiner der beiden Generatoren kennt ein Bild hinter der ganzen Seite, und jeder malt nur in Teile des Blatts. Deshalb setzt Briefbote das Blatt aus drei Teilen zusammen, jeder eine Box an seiner Stelle, die das Bild des ganzen Blatts verschoben zeigt:
+
+| Teil | wkhtmltopdf | Generator auf Chromium-Basis, Druck des Browsers |
+|---|---|---|
+| oberer Rand, 12 mm | im laufenden Kopf, der dafür 12 mm hoch ist; die Marken hängen darunter | Randbox `@top-center` der Seite, für die erste Seite `@page :first` |
+| Textbereich, 249 mm | Hintergrund des Wurzelelements: eine Kachel (SVG, das das Bild trägt) in der Höhe einer Seite, 942 Pixel, wiederholt über die Seiten; über der ersten Seite eine deckende Box mit dem Bild der ersten Seite | festes Element (`position: fixed`), das der Generator auf jeder Seite wiederholt; über der ersten Seite die Box mit dem Bild der ersten Seite |
+| Fußbereich, 36 mm | im laufenden Fuß, der dafür so hoch ist wie der Bereich | im Fuß, den der Generator als eigene Seite druckt, 136 Pixel hoch; im Druck des Browsers die Randbox der Seitenzeile |
+
+Was dabei gemessen wurde und im Stylesheet steht:
+
+- **wkhtmltopdf malt den laufenden Kopf über den Text** und kein festes Element auf jeder Seite. Der Textbereich ist darum Hintergrund des Dokuments. Kopf und Fuß sind eigene Dokumente mit demselben Stylesheet; ein Skript in jedem setzt eine Klasse, die den Hintergrund dort wieder nimmt, und liest aus der Adresse, die wkhtmltopdf jedem gibt, ob seine Seite die erste ist. Diese Skripte laufen, auch wenn Frappe wkhtmltopdf ohne JavaScript für das Dokument startet.
+- **wkhtmltopdf schneidet das Dokument in Seiten ganzer Pixel** (1123 − 45 − 136 = 942). Eine Kachel von 249 mm, 941,1 Pixel, stünde auf jeder weiteren Seite einen Pixel höher; der Nachweis misst die Flecken des Bildes deshalb auf jeder Seite auf 0,4 mm.
+- **Der Hintergrund endet mit dem Dokument.** Ein leerer Block am Ende bricht auf eine Seite um, die er nicht öffnet; so endet das Dokument am Ende seiner letzten Seite. Ein Block mit Höhe öffnete eine leere Seite.
+- **Der Generator auf Chromium-Basis malt nichts aus dem Dokument in die Ränder der Seite** und setzt, was über dem Textbereich einer Seite steht, an das Ende der Seite davor. Das feste Element reicht darum genau über den Textbereich, und der obere Rand kommt aus der Randbox. Frappe schreibt vor einer Adresse `url(...)` nach einem Doppelpunkt mit höchstens einem Leerzeichen die Adresse der Site; die Regeln schreiben zwei.
+- **Naht bei Chromium:** Der Generator rundet die Höhe von Text- und Fußseite; zwischen beiden bleiben etwa 0,4 mm ohne Bild, und das PDF ist 297,35 mm hoch, mit und ohne Briefpapier.
+- **Vorschau:** Sie kennt keine Seiten und zeigt das Bild der ersten Seite hinter dem Dokument.
 
 ## Schrift
 

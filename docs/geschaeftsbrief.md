@@ -26,7 +26,7 @@ Der Fuß hat auf jeder Seite dieselbe Höhe und Lage, gleich was er enthält: ei
 
 Ein Block, der auch so mehr als vier Zeilen bräuchte, läuft mit der fünften Zeile in den Abstand über der Seitenzeile; er schiebt nichts nach unten und berührt weder die Seitenzeile noch das Kennzeichen eines Entwurfs. Die Prüfung der Einstellungen nennt ihn als Warnung, mit dem Block, der Zahl seiner Zeilen und der Sprache der Ausdrucke, denn die englischen Bezeichnungen sind länger: Ein Unternehmen mit zwei Geschäftsführern braucht auf Englisch im Block Register und Leitung fünf Zeilen („Managing Directors:“, je ein Name), auf Deutsch vier. Gemessen wird mit den Breiten der Schrift der Einstellungen, Inter oder der Schrift des Unternehmens, mit denen beide PDF-Generatoren den Fuß setzen; der Nachweis der CI prüft jeden Fuß gegen diese Vorhersage und misst in Pixeln den Abstand zur Seitenzeile. Die Spalten des Fußes, die frühere Versionen in den Einstellungen festlegten, gelten nicht mehr.
 
-Auf vorgedrucktem Briefpapier bleibt der Fuß bis auf Titel, Nummer und Seite leer: Die Angaben stehen dann auf dem Papier.
+Auf vorgedrucktem Briefpapier bleibt der Fuß bis auf Titel, Nummer und Seite leer: Die Angaben stehen dann auf dem Papier. Auf einem [Briefpapier als Bild](einrichtung.md#briefpapier-als-bild) druckt Briefbote den Fuß mit den Angaben auf das Bild, solange die Einstellungen ihn nicht ausschalten; dann müssen die Angaben im Bild stehen, und die Prüfung der Einstellungen warnt, weil sie ein Bild nicht lesen kann.
 
 ## Rücksendeangabe und Anschrift
 
