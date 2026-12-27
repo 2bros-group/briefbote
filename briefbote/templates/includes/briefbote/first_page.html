@@ -71,7 +71,7 @@
 {%- if paper and letter.page_marks == "fixed" %}
 <div class="bb-paper-fixed"><img src="{{ paper.following }}" alt=""></div>
 {%- endif %}
-{%- if paper and (paper.distinct or letter.page_marks == "first_page") %}
+{%- if paper and (paper.distinct or letter.page_marks == "first_page" or letter.medium == "browser") %}
 <div class="bb-paper-page"><img src="{{ paper.first }}" alt=""></div>
 {%- endif %}
 {%- if (letter.fold_marks or paper) and letter.page_marks == "running_head" %}

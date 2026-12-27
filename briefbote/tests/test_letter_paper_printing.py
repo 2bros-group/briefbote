@@ -203,11 +203,11 @@ class LetterPaperTest(IntegrationTestCase):
 			with self.subTest(following=values["paper_following"]):
 				browser = self.html(values, "", medium.BROWSER)
 				self.assertIn('class="bb-paper-page"', browser)
-				style = re.sub(r"\s+", " ", browser.split("</style>")[0])
+				style = re.sub(r"\s+", " ", browser.rpartition("</style>")[0])
 				self.assertIn("@media screen { .bb-paper-fixed { display: none; } }", style)
 				self.assertRegex(style, r"@page \{ @top-center \{ background-image: url\(data:image/")
 				self.assertRegex(style, r"@page \{ @bottom-right \{ background-image: url\(data:image/")
-		one = re.sub(r"\s+", " ", browser.split("</style>")[0])
+		one = re.sub(r"\s+", " ", browser.rpartition("</style>")[0])
 		self.assertIn("@media print { .bb-paper-page { display: none; } }", one)
 		self.assertNotIn("@page :first", one)
 

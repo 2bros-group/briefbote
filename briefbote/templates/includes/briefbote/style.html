@@ -148,6 +148,47 @@
 		}
 	}
 	{%- endif %}
+	{%- if letter.medium == "browser" %}
+
+	/* The page a browser prints stands on the screen first, where a fixed element would stick to the window: there
+	   the image of the first page shows, as in the preview. */
+	@media screen {
+		.bb-paper-fixed {
+			display: none;
+		}
+	}
+	{%- if not paper.distinct %}
+
+	@media print {
+		.bb-paper-page {
+			display: none;
+		}
+	}
+	{%- endif %}
+
+	/* The zone of the foot in the print of a browser, which has no running foot: the margin box of the page line,
+	   as wide and as high as the zone. */
+	@page {
+		@bottom-right {
+			background-image:  url({{ paper.following }});
+			background-position: 0 -{{ paper.foot_top }}mm;
+			background-repeat: no-repeat;
+			background-size: {{ paper.width }}mm {{ paper.height }}mm;
+			box-sizing: border-box;
+			height: {{ paper.foot }}mm;
+			text-align: right;
+			width: {{ paper.width }}mm;
+		}
+	}
+	{%- if paper.distinct %}
+
+	@page :first {
+		@bottom-right {
+			background-image:  url({{ paper.first }});
+		}
+	}
+	{%- endif %}
+	{%- endif %}
 	{%- endif %}
 
 	/* The zone of the foot, in the foot of a PDF, which is as high as the zone. */
