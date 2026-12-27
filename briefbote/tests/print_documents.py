@@ -794,10 +794,12 @@ def make_logo() -> None:
 
 
 def make_file(url: str, content: bytes) -> None:
-	"""A file of the site at the address, private where the address says so."""
+	"""A file of the site at the address, private where the address says so. Frappe gives a file another name where
+	the folder of the site holds one of its name without a File; the settings of the proof would then point at
+	nothing, so that is an error here."""
 	if frappe.db.exists("File", {"file_url": url}):
 		return
-	frappe.get_doc(
+	file = frappe.get_doc(
 		{
 			"doctype": "File",
 			"file_name": url.rsplit("/", 1)[1],
@@ -805,6 +807,10 @@ def make_file(url: str, content: bytes) -> None:
 			"is_private": int(url.startswith("/private/")),
 		}
 	).insert(ignore_permissions=True)
+	if file.file_url != url:
+		raise ValueError(
+			f"{url}: the site holds a file of this name without a File, remove it ({file.file_url})"
+		)
 
 
 def make_fonts() -> None:

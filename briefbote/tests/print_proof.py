@@ -1322,9 +1322,10 @@ def hours_billed(doc) -> list[str]:
 
 
 def own_font(config) -> str:
-	"""The start of the names of the company font of the proof in a PDF, empty where the printouts of these
-	settings use another font."""
-	return f"{font_files.FAMILY.replace(' ', '')}-" if printing.company_font(config) else ""
+	"""The start of the names of the company font of the proof in a PDF, empty where these settings choose another
+	font. Where they choose the font of the company, its files are those of the proof and can be used: a printout
+	that falls back to Inter has lost them and is a problem, not another case."""
+	return f"{font_files.FAMILY.replace(' ', '')}-" if config.get("font") == theme.COMPANY else ""
 
 
 def fonts(path: Path, embedded: bool, own: str = "") -> list[str]:
