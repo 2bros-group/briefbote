@@ -20,7 +20,9 @@ COMPANY = "Company font"
 COMPANY_FAMILY = "Briefbote Company"
 # The OpenType features that replace a sequence of letters by another glyph, as a ligature „№“ for „Nr.“ does. The
 # Chromium-based generator applies liga, clig, calt and rlig unasked (measured with Chromium 156); font-variant-
-# ligatures: none leaves rlig on, so each is switched off by name. wkhtmltopdf 0.12.6.1 applies none of them.
+# ligatures: none leaves rlig on, so each is switched off by name. wkhtmltopdf 0.12.6.1 knows neither property and
+# applies liga wherever text-rendering asks for legibility, as the stylesheet of Frappe does in the foot of a page;
+# there optimizeSpeed takes the ligatures back and changes no width in either generator.
 # Features that compose and place glyphs stay (ccmp, locl, kern, mark).
 FEATURES_OFF = ("liga", "clig", "dlig", "hlig", "calt", "rlig")
 
@@ -107,6 +109,4 @@ def font_features(font: str | None, usable: bool = False) -> str:
 	if not company_font(font, usable):
 		return ""
 	off = ", ".join(f'"{feature}" 0' for feature in FEATURES_OFF)
-	return (
-		f"text-rendering: optimizeSpeed; font-variant-ligatures: none; -webkit-font-feature-settings: {off}; font-feature-settings: {off};"
-	)
+	return f"text-rendering: optimizeSpeed; font-variant-ligatures: none; -webkit-font-feature-settings: {off}; font-feature-settings: {off};"
