@@ -108,5 +108,5 @@ def font_features(font: str | None, usable: bool = False) -> str:
 		return ""
 	off = ", ".join(f'"{feature}" 0' for feature in FEATURES_OFF)
 	return (
-		f"font-variant-ligatures: none; -webkit-font-feature-settings: {off}; font-feature-settings: {off};"
+		f"text-rendering: optimizeSpeed; font-variant-ligatures: none; -webkit-font-feature-settings: {off}; font-feature-settings: {off};"
 	)

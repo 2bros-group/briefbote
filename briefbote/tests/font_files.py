@@ -3,8 +3,10 @@ third party: files that are no font, small fonts with just the tables the app re
 the Inter the app ships (SIL Open Font License 1.1, no Reserved Font Name), which the PDF generators render.
 
 The company font is Inter under another name with every advance width widened, so that a printout shows at a glance
-and a measure proves which font set it and whose widths laid it out, and with a ligature of its own for „Nr.“, the
-numero sign, in a feature a browser applies unasked: the printouts must switch it off.
+and a measure proves which font set it and whose widths laid it out, and with a ligature of its own in a feature a
+browser applies unasked: it replaces „Nr.“ by a single dot, as fonts replace it by the numero sign „№“, so that a
+printout that applies it reads „USt-Id.:“ and is narrower by a measure no rounding explains. The printouts must
+switch the feature off.
 """
 
 import struct
@@ -17,7 +19,6 @@ OPENTYPE = b"OTTO"
 FAMILY = "Beispiel Sans"
 WIDER = Fraction(112, 100)
 SOURCES = {"Regular": "Inter-Regular.ttf", "Bold": "Inter-SemiBold.ttf"}
-NUMERO = "\N{NUMERO SIGN}"
 
 
 def tables(content: bytes) -> tuple[bytes, dict[str, bytes]]:
@@ -225,10 +226,10 @@ def _widened(found: dict[str, bytes], factor: Fraction) -> bytes:
 
 def company(weight: str = "Regular", feature: str = "liga") -> bytes:
 	"""The company font of the proof in the weight Regular or Bold: Inter as „Beispiel Sans“, every glyph wider by
-	WIDER, with the ligature „№“ for „Nr.“ in the feature."""
+	WIDER, with a ligature in the feature that sets a single dot for „Nr.“."""
 	version, found = tables((FONTS / SOURCES[weight]).read_bytes())
 	glyphs = _glyphs(found)
 	found["name"] = name_table(FAMILY, weight)
 	found["hmtx"] = _widened(found, WIDER)
-	found["GSUB"] = ligature(feature, glyphs["N"], [glyphs["r"], glyphs["."]], glyphs[NUMERO])
+	found["GSUB"] = ligature(feature, glyphs["N"], [glyphs["r"], glyphs["."]], glyphs["."])
 	return assemble(version, found)
