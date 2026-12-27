@@ -30,9 +30,10 @@ from frappe.utils.pdf import get_pdf
 from briefbote.briefbote import printing
 from briefbote.invoice import taxes
 from briefbote.layout import din5008, letter, logo, metrics, theme
+from briefbote.layout import paper as stationery
 from briefbote.proof import grid, raster
 from briefbote.proof import pages as checks
-from briefbote.tests import font_files
+from briefbote.tests import font_files, paper_files
 from briefbote.tests import print_documents as documents
 
 LANGUAGE = "de"
@@ -393,6 +394,47 @@ CASES = (
 		("Rechnung RE-2026-0102", RATE_19, "Umsatzsteuer 7 % auf", "Leistungspaket 40"),
 		variant="form-a",
 		settings={"letter_form": "A"},
+	),
+	# The letter paper of a company as an image: a scan behind the first page, a drawing behind the following ones,
+	# with the footer of the app; for pre-printed paper without the images; one image behind every page, without the
+	# footer of the app and without the marks; and under the mark of a draft and of a cancelled document.
+	Case(
+		"RE-2026-0102",
+		(2, 8),
+		"Gesamtbetrag",
+		("Rechnung RE-2026-0102", RATE_19, "Umsatzsteuer 7 % auf", "Leistungspaket 40"),
+		papers=("eigenes-papier", "briefpapier"),
+		variant="briefpapier-bild",
+		settings=documents.LETTER_PAPER,
+	),
+	Case(
+		"RE-2026-0102",
+		(2, 8),
+		"Gesamtbetrag",
+		("Rechnung RE-2026-0102", RATE_19, "Umsatzsteuer 7 % auf", "Leistungspaket 40"),
+		particulars=(),
+		variant="briefpapier-ein-bild",
+		settings=documents.LETTER_PAPER | {"paper_following": "", "paper_footer": 0, "print_fold_marks": 0},
+	),
+	Case(
+		"RE-2026-0101",
+		(1, 1),
+		"Gesamtbetrag",
+		(RATE_19,),
+		variant="briefpapier-bild",
+		settings=documents.LETTER_PAPER,
+	),
+	*(
+		Case(
+			"RE-2026-0102",
+			(2, 8),
+			"Gesamtbetrag",
+			("Rechnung RE-2026-0102",),
+			variant=f"briefpapier-bild-{name}",
+			settings=documents.LETTER_PAPER,
+			docstatus=docstatus,
+		)
+		for name, docstatus in (("entwurf", 0), ("storniert", 2))
 	),
 	# The font of a company from its files: other widths for the columns and the lines, on several pages.
 	Case(
@@ -953,6 +995,7 @@ def proof(out: Path, stem: str, doc, case: Case, paper: str, engine: str) -> tup
 	problems += foot_problems(feet, max((lines for _name, lines in needed), default=FOOT_LINES))
 	FEET.append((path.stem, own_paper and bool(frame["footer"]), feet))
 	problems += marks_on_every_page(path, len(pages), fold_marks(frame))
+	problems += paper_behind_every_page(path, len(pages), config, frame["paper"], case.docstatus is None)
 	if case.docstatus is not None:
 		# wkhtmltopdf repeats no fixed element: there the mark across stands on the first page, the framed mark in the
 		# foot and the word in the page line on every page.
@@ -961,7 +1004,7 @@ def proof(out: Path, stem: str, doc, case: Case, paper: str, engine: str) -> tup
 		)
 		problems += mark_painted(path, pages if engine == "chrome" else pages[:1])
 		problems += [f"PDF/A: {problem}" for problem in marked_as_pdfa(path, case, engine)]
-	if own_paper and config.logo:
+	if frame["own_paper"] and config.logo:
 		problems += logo_painted(path, frame["form"], config)
 	return problems, len(pages)
 
@@ -1125,6 +1168,68 @@ def marks_on_every_page(path: Path, count: int, tops: tuple[float, ...]) -> list
 		]
 		if raster.painted(image, TYPE_AREA) is None:
 			problems.append(f"Seite {number}: im Textbereich ist nichts zu sehen")
+	return problems
+
+
+# The strip right of the text and the foot that holds the patches of the letter paper of the proof.
+PAPER_STRIP = raster.Area(paper_files.LEFT - 1.5, 0, din5008.PAGE[0], din5008.PAGE[1])
+PAPER_TOLERANCE = 0.6
+
+
+def paper_behind_every_page(path: Path, count: int, config, sheet: dict, unmarked: bool) -> list[str]:
+	"""Where the settings choose the letter paper image of the proof, the first page carries the patches of its
+	first image and none of the other, in the top margin, beside the text, low on the page and in the zone of the
+	foot, and every later page those of the image of the following pages; with one image every page carries its
+	patches. A printout for pre-printed paper carries none. Nothing else is painted in the strip of the patches, as
+	a part of an image at a wrong place would be, unless the mark of a draft or a cancelled document runs across
+	it. Measured on each page rendered as an image (briefbote/tests/paper_files.py); that the text stays visible
+	over the image is the check of the marks."""
+	if not stationery.chosen(config.stationery):
+		return []
+	places = {
+		documents.PAPER_FIRST: paper_files.FIRST_PAGE,
+		documents.PAPER_FOLLOWING: paper_files.FOLLOWING_PAGES,
+	}
+	first = places.get(config.paper_first, ()) if sheet else ()
+	following = places.get(config.paper_following, first) if sheet and sheet["distinct"] else first
+	every = {*paper_files.FIRST_PAGE, *paper_files.FOLLOWING_PAGES}
+	pdftoppm = shutil.which("pdftoppm") or "pdftoppm"
+	problems = []
+	for number in range(1, count + 1):
+		root = path.parent / f"{path.stem}-paper-{number}"
+		subprocess.run(  # noqa: S603 - Poppler on a PDF this run wrote
+			[
+				pdftoppm,
+				"-r",
+				str(RASTER_DPI),
+				"-gray",
+				"-f",
+				str(number),
+				"-l",
+				str(number),
+				"-singlefile",
+				str(path),
+				str(root),
+			],
+			capture_output=True,
+			check=True,
+			timeout=TOOL_SECONDS,
+		)
+		pgm = path.parent / f"{root.name}.pgm"
+		image = raster.read_pgm(pgm.read_bytes(), RASTER_DPI)
+		pgm.unlink()
+		inked = first if number == 1 else following
+		problems += [
+			f"Seite {number}: {problem}"
+			for problem in grid.patches(image, inked, sorted(every - set(inked)), paper_files.PATCH)
+		]
+		_missing, stray = raster.strokes(
+			image, PAPER_STRIP, tuple(top for _left, top in inked), PAPER_TOLERANCE
+		)
+		problems += [
+			f"Seite {number}: Farbe am rechten Rand bei {top:.1f} mm, wo das Briefpapier nichts zeigt"
+			for top in (stray if unmarked else ())
+		]
 	return problems
 
 

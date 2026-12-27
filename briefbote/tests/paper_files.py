@@ -15,10 +15,12 @@ PATCH = 3
 INK = b"\x33\x33\x33"
 WHITE = b"\xff\xff\xff"
 # Where the patches of the letter paper of the proof lie, left and top in millimetres from the corner of the sheet:
-# right of the text, which ends 200 mm from the left edge, and of the foot. The first of each is in the top margin,
-# the last in the zone of the foot.
-FIRST_PAGE = ((206, 4), (206, 120), (206, 240), (206, 268))
-FOLLOWING_PAGES = ((200, 4), (206, 140), (206, 252), (206, 280))
+# in a strip right of the text and of the foot, which end 200 mm from the left edge, so that whatever else a printout
+# paints in that strip is an image at a wrong place. The first of each is in the top margin, the last in the zone of
+# the foot.
+LEFT = 206
+FIRST_PAGE = ((LEFT, 1), (LEFT, 120), (LEFT, 240), (LEFT, 268))
+FOLLOWING_PAGES = ((LEFT, 7), (LEFT, 140), (LEFT, 252), (LEFT, 280))
 
 
 def png(width: int, height: int, patches: tuple[tuple[int, int], ...] = (), scale: int = 1) -> bytes:

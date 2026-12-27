@@ -8,7 +8,7 @@ import re
 from itertools import pairwise
 
 from briefbote.proof.pages import MM, Page, Word, lines, text_of
-from briefbote.proof.raster import INCH_MM, Area, Raster
+from briefbote.proof.raster import INCH_MM, PAPER, Area, Raster
 
 # A date as the printouts set it, 20.11.2026; and the words that introduce one.
 DATE = re.compile(r"\d{2}\.\d{2}\.\d{4}")
@@ -106,4 +106,28 @@ def as_wide_as(pages: list[Page], text: str, least: float) -> list[str]:
 		+ "die Schrift setzt eine Ligatur"
 		for number, word in found
 		if (word.x1 - word.x0) / MM < least
+	]
+
+
+# A patch of a letter paper image is darker than INKED; where there is none, the page is lighter than PAPER.
+INKED = 128
+
+
+def patches(raster: Raster, inked, blank, side: float) -> list[str]:
+	"""Each place of inked, left and top in millimetres from the corner of the sheet, carries a dark patch of the
+	side in millimetres, and each place of blank carries none. The middle third of a patch is judged: a generator
+	blurs its edge and may set it a fraction of a millimetre off."""
+
+	def darkness(left: float, top: float) -> int:
+		return darkest(raster, Area(left + side / 3, top + side / 3, left + 2 * side / 3, top + 2 * side / 3))
+
+	missing = [
+		f"kein Fleck des Briefpapiers bei {left:g} mm von links, {top:g} mm von oben"
+		for left, top in inked
+		if darkness(left, top) >= INKED
+	]
+	return missing + [
+		f"Fleck eines anderen Briefpapiers bei {left:g} mm von links, {top:g} mm von oben"
+		for left, top in blank
+		if darkness(left, top) < PAPER
 	]
