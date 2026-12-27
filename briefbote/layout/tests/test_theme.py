@@ -58,6 +58,11 @@ class FontTest(TestCase):
 	def test_the_name_of_the_family_is_the_app_s_own_so_that_no_file_names_css(self):
 		self.assertRegex(theme.COMPANY_FAMILY, r"^[A-Za-z ]+$")
 
+	def test_the_name_of_the_family_gives_no_hint_of_the_software_that_printed(self):
+		"""A business document carries no hint of the app (briefbote/tests/test_about_files.py), and the name of the
+		family stands in the stylesheet of every printout."""
+		self.assertNotRegex(theme.COMPANY_FAMILY, r"(?i)briefbote|encircle360")
+
 	def test_a_company_font_prints_without_the_features_that_replace_letters(self):
 		"""A font may print „№“ for „Nr.“ through a ligature; the Chromium-based generator applies liga, clig, calt
 		and rlig unasked, measured with Chromium 156. wkhtmltopdf 0.12.6.1 applies liga where the text is rendered for
