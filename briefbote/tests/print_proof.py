@@ -1174,15 +1174,18 @@ def marks_on_every_page(path: Path, count: int, tops: tuple[float, ...]) -> list
 # The strip right of the text and the foot that holds the patches of the letter paper of the proof.
 PAPER_STRIP = raster.Area(paper_files.LEFT - 1.5, 0, din5008.PAGE[0], din5008.PAGE[1])
 PAPER_TOLERANCE = 0.6
+# How far from its place a patch may stand, in millimetres: less than an image drifts on the third page where a
+# generator repeats it at a height that is a pixel off the height of its pages.
+PAPER_SHIFT = 0.4
 
 
 def paper_behind_every_page(path: Path, count: int, config, sheet: dict, unmarked: bool) -> list[str]:
 	"""Where the settings choose the letter paper image of the proof, the first page carries the patches of its
 	first image and none of the other, in the top margin, beside the text, low on the page and in the zone of the
 	foot, and every later page those of the image of the following pages; with one image every page carries its
-	patches. A printout for pre-printed paper carries none. Nothing else is painted in the strip of the patches, as
-	a part of an image at a wrong place would be, unless the mark of a draft or a cancelled document runs across
-	it. Measured on each page rendered as an image (briefbote/tests/paper_files.py); that the text stays visible
+	patches. A printout for pre-printed paper carries none. Every patch stands at its place, on the last page as on
+	the first, and nothing else is painted in the strip of the patches, as a part of an image at a wrong place
+	would be, unless the mark of a draft or a cancelled document runs across it. Measured on each page rendered as an image (briefbote/tests/paper_files.py); that the text stays visible
 	over the image is the check of the marks."""
 	if not stationery.chosen(config.stationery):
 		return []
@@ -1223,9 +1226,19 @@ def paper_behind_every_page(path: Path, count: int, config, sheet: dict, unmarke
 			f"Seite {number}: {problem}"
 			for problem in grid.patches(image, inked, sorted(every - set(inked)), paper_files.PATCH)
 		]
-		_missing, stray = raster.strokes(
-			image, PAPER_STRIP, tuple(top for _left, top in inked), PAPER_TOLERANCE
+		# The zone of the foot hangs at the bottom edge of the page, which the Chromium-based generator makes a
+		# fraction of a millimetre higher than the sheet.
+		surplus = image.height / RASTER_DPI * raster.INCH_MM - din5008.PAGE[1]
+		tops = tuple(
+			top + (surplus if top > din5008.PAGE[1] - printing.FOOTER_ZONE else 0) for _left, top in inked
 		)
+		problems += [
+			f"Seite {number}: der Fleck des Briefpapiers von {top:.1f} mm von oben steht bei {band[0]:.1f} mm"
+			for top in (tops if unmarked else ())
+			for band in raster.bands(image, PAPER_STRIP)
+			if PAPER_SHIFT < abs(band[0] - top) <= paper_files.PATCH
+		]
+		_missing, stray = raster.strokes(image, PAPER_STRIP, tops, PAPER_TOLERANCE)
 		problems += [
 			f"Seite {number}: Farbe am rechten Rand bei {top:.1f} mm, wo das Briefpapier nichts zeigt"
 			for top in (stray if unmarked else ())
