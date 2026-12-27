@@ -103,7 +103,7 @@ def as_wide_as(pages: list[Page], text: str, least: float) -> list[str]:
 		return [f"„{text}“ steht nirgends"]
 	return [
 		f"Seite {number}: „{text}“ ist {(word.x1 - word.x0) / MM:.1f} mm breit statt mindestens {least:.1f} mm, "
-		"die Schrift setzt eine Ligatur"
+		+ "die Schrift setzt eine Ligatur"
 		for number, word in found
 		if (word.x1 - word.x0) / MM < least
 	]

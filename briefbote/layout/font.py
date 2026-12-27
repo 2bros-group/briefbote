@@ -27,7 +27,7 @@ UNICODE = 0x110000
 # What the printouts set in every document: the printable characters of ASCII, the German letters, the euro, the
 # section sign of the notices, the dot between the parts of a line, the dash of a period and the German quotation
 # marks. A test holds the texts of briefbote/translations/de.csv against it.
-REQUIRED = "".join(map(chr, range(0x20, 0x7F))) + "§·ÄÖÜßäöü\N{EN DASH}“„€"
+REQUIRED = "".join(chr(code) for code in range(0x20, 0x7F)) + "§·ÄÖÜßäöü\N{EN DASH}“„€"
 DIGITS = "0123456789"
 # OS/2 fsType: bit 1 forbids embedding unless bit 2 (preview and print) or bit 3 (editable) allows more; bit 9 allows
 # the embedding of bitmaps alone, which a PDF does not do.
