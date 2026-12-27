@@ -12,6 +12,9 @@
   "layout_section",
   "letter_form",
   "stationery",
+  "paper_first",
+  "paper_following",
+  "paper_footer",
   "column_break_layout",
   "logo",
   "print_fold_marks",
@@ -94,13 +97,35 @@
   },
   {
    "default": "Blank paper",
-   "description": "On blank paper the printouts bring the letterhead and the footer with the particulars of the company. On pre-printed paper they leave both blank.",
+   "description": "On blank paper the printouts bring the letterhead and the footer with the particulars of the company. On pre-printed paper they leave both blank. With a letter paper image they place their content as on pre-printed paper and paint the image behind every page.",
    "fieldname": "stationery",
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Paper",
-   "options": "Blank paper\nPre-printed letter paper",
+   "options": "Blank paper\nPre-printed letter paper\nLetter paper image",
    "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.stationery == \"Letter paper image\"",
+   "description": "An image of the whole A4 sheet for the first page: PNG, JPEG or SVG of at most 512 kB.",
+   "fieldname": "paper_first",
+   "fieldtype": "Attach Image",
+   "label": "Letter Paper First Page"
+  },
+  {
+   "depends_on": "eval:doc.stationery == \"Letter paper image\"",
+   "description": "An image for every page after the first. Empty: the image of the first page lies behind every page.",
+   "fieldname": "paper_following",
+   "fieldtype": "Attach Image",
+   "label": "Letter Paper Following Pages"
+  },
+  {
+   "default": "1",
+   "depends_on": "eval:doc.stationery == \"Letter paper image\"",
+   "description": "The footer with the particulars of the company, as on blank paper. Switch it off where the image shows them itself; the app cannot see what an image shows.",
+   "fieldname": "paper_footer",
+   "fieldtype": "Check",
+   "label": "Print Footer on Letter Paper Image"
   },
   {
    "fieldname": "column_break_layout",
@@ -366,7 +391,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-27 12:00:00.000000",
+ "modified": "2026-12-27 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Briefbote",
  "name": "Business Document Settings",
