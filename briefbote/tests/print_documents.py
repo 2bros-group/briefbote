@@ -21,7 +21,7 @@ import frappe
 
 from briefbote.invoice.document import Case
 from briefbote.invoice.self_billing import PurchaseCase
-from briefbote.tests import font_files
+from briefbote.tests import font_files, paper_files
 
 COMPANY = "Beispiel GmbH"
 ABBR = "BSP"
@@ -98,6 +98,16 @@ LOGOS = {
 FONT_REGULAR = "/private/files/briefbote-proof-font-regular.ttf"
 FONT_BOLD = "/private/files/briefbote-proof-font-bold.ttf"
 COMPANY_FONT = {"font": "Company font", "font_regular": FONT_REGULAR, "font_bold": FONT_BOLD}
+# The letter paper of a company as an image (briefbote/tests/paper_files.py): a scan for the first page, a drawing
+# for the pages that follow.
+PAPER_FIRST = "/files/briefbote-proof-paper-first.png"
+PAPER_FOLLOWING = "/files/briefbote-proof-paper-following.svg"
+LETTER_PAPER = {
+	"stationery": "Letter paper image",
+	"paper_first": PAPER_FIRST,
+	"paper_following": PAPER_FOLLOWING,
+	"paper_footer": 1,
+}
 GERMAN_REGIONAL_SETTINGS = {
 	"date_format": "dd.mm.yyyy",
 	"time_format": "HH:mm",
@@ -677,6 +687,7 @@ def run() -> None:
 	)
 	make_logo()
 	make_fonts()
+	make_paper()
 	# The logo of the company, without which ERPNext asks for it in the print view of the desk.
 	for company in (COMPANY, SMALL_COMPANY):
 		frappe.db.set_value("Company", company, "company_logo", LOGO)
@@ -816,6 +827,11 @@ def make_file(url: str, content: bytes) -> None:
 def make_fonts() -> None:
 	make_file(FONT_REGULAR, font_files.company("Regular"))
 	make_file(FONT_BOLD, font_files.company("Bold"))
+
+
+def make_paper() -> None:
+	make_file(PAPER_FIRST, paper_files.first_page())
+	make_file(PAPER_FOLLOWING, paper_files.following_pages())
 
 
 def make_templates() -> None:
