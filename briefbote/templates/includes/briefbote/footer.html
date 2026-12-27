@@ -22,9 +22,10 @@
 	<div class="bb-paper-foot{{ ' bb-paper-first' if paper.distinct else '' }}"><img src="{{ paper.first }}" alt=""></div>
 	{%- if paper.distinct %}
 	<div class="bb-paper-foot bb-paper-following"><img src="{{ paper.following }}" alt=""></div>
-	{%- if letter.page_marks == "running_head" %}
-	<script>if (!/[?&]page=1(&|$)/.test(window.location.search)) document.documentElement.className += " bb-paper-later";</script>
 	{%- endif %}
+	{%- if letter.page_marks == "running_head" %}
+	{#- As in the running head (first_page.html): this document is a part, and its page a later one or not. -#}
+	<script>document.documentElement.className += " bb-paper-part"{% if paper.distinct %} + (/[?&]page=1(&|$)/.test(window.location.search) ? "" : " bb-paper-later"){% endif %};</script>
 	{%- endif %}
 	{%- endif %}
 	<div class="bb-foot">

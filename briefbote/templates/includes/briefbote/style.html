@@ -89,10 +89,12 @@
 	}
 
 	/* The area of the text, which begins below the top margin: on every page of the Chromium-based generator and
-	   of the print of a browser a fixed element. It must not reach above the area: what stands above the text of
-	   a page, these generators paint at the end of the page before. */
+	   of the print of a browser a fixed element from the top of the area to its bottom, which the generator sets a
+	   fraction of a millimetre below 249 mm. It must not reach above the area: what stands above the text of a
+	   page, these generators paint at the end of the page before. */
 	.bb-paper-fixed {
-		height: {{ paper.body }}mm;
+		bottom: 0;
+		height: auto;
 		position: fixed;
 		z-index: -2;
 	}
@@ -222,16 +224,21 @@
 	{%- if letter.page_marks == "running_head" %}
 
 	/* wkhtmltopdf paints its running head over the text and no fixed element on every page: the area of the text
-	   gets the image as a background of the document, a tile as high as the text of a page, repeated down the
-	   pages; the rule reaches the document alone, not the head and the foot, which carry this sheet too. The block
-	   at the end of the document breaks to a page it does not open and so ends the document, and with it the
-	   background, at the end of the last page. Two spaces follow the colon before the address, as above. */
-	.print-format-gutter > .print-format {
+	   gets the image as the background of the root of the document: a tile as high as the text of a page in the
+	   whole pixels wkhtmltopdf cuts the document into, repeated down the pages. The background ends where the
+	   document ends: the block at the end of the document breaks to a page it does not open, and so the document
+	   ends at the end of its last page. The head and the foot carry this sheet too and take the background back
+	   (first_page.html). Two spaces follow the colon before the address, as above. */
+	html {
 		background-image:  url({{ paper.tile }}) !important;
 		background-position: 0 0 !important;
 		background-repeat: repeat-y !important;
-		-webkit-background-size: {{ paper.width }}mm {{ paper.body }}mm;
-		background-size: {{ paper.width }}mm {{ paper.body }}mm;
+		-webkit-background-size: {{ paper.width }}mm {{ paper.body_pixels }}px;
+		background-size: {{ paper.width }}mm {{ paper.body_pixels }}px;
+	}
+
+	html.bb-paper-part {
+		background-image: none !important;
 	}
 
 	.bb-paper-end {

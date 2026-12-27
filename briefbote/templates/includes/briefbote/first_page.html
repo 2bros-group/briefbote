@@ -19,13 +19,17 @@
 	{%- endfor %}
 	<div class="bb-mark bb-punch" style="top: {{ letter.punch_mark - letter.top }}mm;"></div>
 {%- endmacro %}
+{#- The running head and the running foot of wkhtmltopdf are documents of their own with the stylesheet of the
+	printout: each says that it is a part, so that it does not paint the background of the document, and, where
+	the following pages have an image of their own, whether its page is a later one. wkhtmltopdf gives the number
+	of the page in the address of each. The foot does the same (footer.html). -#}
 {%- macro paper_part(paper, part, script) %}
 	<div class="bb-paper-{{ part }}{{ ' bb-paper-first' if paper.distinct else '' }}"><img src="{{ paper.first }}" alt=""></div>
 	{%- if paper.distinct %}
 	<div class="bb-paper-{{ part }} bb-paper-following"><img src="{{ paper.following }}" alt=""></div>
-	{%- if script %}
-	<script>if (!/[?&]page=1(&|$)/.test(window.location.search)) document.documentElement.className += " bb-paper-later";</script>
 	{%- endif %}
+	{%- if script %}
+	<script>document.documentElement.className += " bb-paper-part"{% if paper.distinct %} + (/[?&]page=1(&|$)/.test(window.location.search) ? "" : " bb-paper-later"){% endif %};</script>
 	{%- endif %}
 {%- endmacro %}
 {%- set form = letter.form -%}

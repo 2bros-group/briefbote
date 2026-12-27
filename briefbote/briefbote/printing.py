@@ -46,6 +46,16 @@ BOTTOM_MARGIN = {"chrome": round(FOOTER_ZONE - FOOT_HEIGHT, 3)}
 # margin below it, and clips what the foot holds at its height. The margin below is the rest, a fraction of a pixel.
 PAPER_FOOT_PIXELS = int(FOOTER_ZONE * 96 / 25.4)
 PAPER_BOTTOM_MARGIN = {"chrome": round(FOOTER_ZONE - PAPER_FOOT_PIXELS * 25.4 / 96, 3)}
+
+
+def _pixels(millimetres: float) -> int:
+	return round(millimetres * 96 / 25.4)
+
+
+# The height of the text of a page of wkhtmltopdf in pixels, which repeats the image of the letter paper down the
+# document: it cuts the document into pages of whole pixels, the sheet less the two margins, each rounded. An image
+# repeated every 249 mm, 941.1 pixels, would stand a pixel higher on every further page.
+PAPER_BODY_PIXELS = _pixels(din5008.PAGE[1]) - _pixels(TOP_MARGIN) - _pixels(FOOTER_ZONE)
 # The images of the letter paper in the settings: that of the first page, that of the pages that follow.
 PAPER_IMAGES = ("paper_first", "paper_following")
 # The lines of a description in the editor of ERPNext, which strip_html would join into one.
@@ -298,6 +308,7 @@ def briefbote_letter(doc, no_letterhead=0) -> dict:
 	bottom = (PAPER_BOTTOM_MARGIN if sheet else BOTTOM_MARGIN).get(generator, FOOTER_ZONE)
 	if sheet:
 		sheet["foot_pixels"] = PAPER_FOOT_PIXELS
+		sheet["body_pixels"] = PAPER_BODY_PIXELS
 	request = getattr(frappe.local, "request", None)
 	way = medium.medium(request.path if request else None)
 	own_faces = company_font_faces(config)

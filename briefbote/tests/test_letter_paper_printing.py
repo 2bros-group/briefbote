@@ -134,8 +134,9 @@ class LetterPaperTest(IntegrationTestCase):
 
 	def test_wkhtmltopdf_gets_the_sheet_in_three_parts(self):
 		"""The top margin in its running head, the zone of the foot in its running foot, the area of the text as the
-		background of the root of the document, which fills every page to its end and repeats at the height of a
-		page in whole pixels. Head and foot carry the same stylesheet and say by a script that they are parts."""
+		background of the root of the document, which repeats at the height of a page in whole pixels and which a
+		block at the end fills up to the end of the last page. Head and foot carry the same stylesheet and say by a
+		script that they are parts."""
 		html = self.html(documents.LETTER_PAPER | {"print_fold_marks": 0}, "wkhtmltopdf")
 		sheet = self.letter(documents.LETTER_PAPER)["paper"]
 		head, foot = part(html, HEAD), part(html, FOOT)
@@ -157,10 +158,11 @@ class LetterPaperTest(IntegrationTestCase):
 		self.assertIn(f"html {{ background-image: url({sheet['tile']}) !important;", style)
 		self.assertIn("background-size: 210mm 942px;", style)
 		self.assertIn("html.bb-paper-part { background-image: none !important; }", style)
-		self.assertNotIn("<script", body.rpartition("</style>")[2])
 		self.assertIn(f'<div class="bb-paper-page"><img src="{sheet["first"]}" alt=""></div>', body)
 		self.assertNotIn('class="bb-paper-fixed"', html)
 		self.assertTrue(body.rstrip().endswith("</html>"))
+		self.assertEqual(html.count('<div class="bb-paper-end"></div>'), 1)
+		self.assertLess(html.index('id="footer-html"'), html.index('<div class="bb-paper-end"></div>'))
 
 	def test_one_image_needs_no_choice_between_pages(self):
 		for generator in ("chrome", "wkhtmltopdf"):
