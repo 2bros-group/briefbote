@@ -995,7 +995,7 @@ def proof(out: Path, stem: str, doc, case: Case, paper: str, engine: str) -> tup
 	problems += foot_problems(feet, max((lines for _name, lines in needed), default=FOOT_LINES))
 	FEET.append((path.stem, own_paper and bool(frame["footer"]), feet))
 	problems += marks_on_every_page(path, len(pages), fold_marks(frame))
-	problems += paper_behind_every_page(path, len(pages), config, frame["paper"], case.docstatus is None)
+	problems += paper_behind_every_page(path, len(pages), config, own_paper, case.docstatus is None)
 	if case.docstatus is not None:
 		# wkhtmltopdf repeats no fixed element: there the mark across stands on the first page, the framed mark in the
 		# foot and the word in the page line on every page.
@@ -1179,7 +1179,7 @@ PAPER_TOLERANCE = 0.6
 PAPER_SHIFT = 0.4
 
 
-def paper_behind_every_page(path: Path, count: int, config, sheet: dict, unmarked: bool) -> list[str]:
+def paper_behind_every_page(path: Path, count: int, config, own_paper: bool, unmarked: bool) -> list[str]:
 	"""Where the settings choose the letter paper image of the proof, the first page carries the patches of its
 	first image and none of the other, in the top margin, beside the text, low on the page and in the zone of the
 	foot, and every later page those of the image of the following pages; with one image every page carries its
@@ -1193,8 +1193,10 @@ def paper_behind_every_page(path: Path, count: int, config, sheet: dict, unmarke
 		documents.PAPER_FIRST: paper_files.FIRST_PAGE,
 		documents.PAPER_FOLLOWING: paper_files.FOLLOWING_PAGES,
 	}
-	first = places.get(config.paper_first, ()) if sheet else ()
-	following = places.get(config.paper_following, first) if sheet and sheet["distinct"] else first
+	# The files are those of the proof and can be used: a printout on own paper that carries no image has lost them
+	# and is a problem, not another case.
+	first = places.get(config.paper_first, ()) if own_paper else ()
+	following = places.get(config.paper_following, first) if own_paper else ()
 	every = {*paper_files.FIRST_PAGE, *paper_files.FOLLOWING_PAGES}
 	pdftoppm = shutil.which("pdftoppm") or "pdftoppm"
 	problems = []
