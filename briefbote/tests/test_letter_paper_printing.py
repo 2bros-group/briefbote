@@ -195,6 +195,22 @@ class LetterPaperTest(IntegrationTestCase):
 			self.assertNotIn("bb-paper-foot", html.split("</style>")[-1])
 			self.assertNotIn("bb-paper-end", html.split("</style>")[-1])
 
+	def test_the_browser_shows_the_page_before_it_prints_it(self):
+		"""The page a browser prints stands on the screen first: there an image fixed to the page would stick to the
+		window, so the image of the first page shows, also where one image serves every page; the print carries
+		the top margin and the zone of the foot in the margin boxes of the page."""
+		for values in (documents.LETTER_PAPER, documents.LETTER_PAPER | {"paper_following": ""}):
+			with self.subTest(following=values["paper_following"]):
+				browser = self.html(values, "", medium.BROWSER)
+				self.assertIn('class="bb-paper-page"', browser)
+				style = re.sub(r"\s+", " ", browser.split("</style>")[0])
+				self.assertIn("@media screen { .bb-paper-fixed { display: none; } }", style)
+				self.assertRegex(style, r"@page \{ @top-center \{ background-image: url\(data:image/")
+				self.assertRegex(style, r"@page \{ @bottom-right \{ background-image: url\(data:image/")
+		one = re.sub(r"\s+", " ", browser.split("</style>")[0])
+		self.assertIn("@media print { .bb-paper-page { display: none; } }", one)
+		self.assertNotIn("@page :first", one)
+
 	def check(self, values: dict) -> dict[str, str]:
 		foot = checks.FOOT_TOO_LONG.format("Register and Management", "5", "English")
 		with settings_of(documents.COMPANY, values):
