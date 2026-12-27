@@ -16,7 +16,8 @@ class ReadTest(TestCase):
 		company = font.read(font_files.company("Regular"))
 		self.assertEqual(inter.units_per_em, 2048)
 		self.assertEqual((inter.advances["A"], inter.advances["0"]), (1413, 1328))
-		self.assertEqual(company.advances["A"], round(1413 * font_files.WIDER))
+		self.assertEqual(company.advances, inter.advances)
+		self.assertEqual(company.units_per_em, round(2048 / font_files.SMALLER))
 		self.assertEqual(inter.missing, "")
 		self.assertFalse(inter.postscript)
 

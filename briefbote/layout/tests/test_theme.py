@@ -60,8 +60,11 @@ class FontTest(TestCase):
 
 	def test_a_company_font_prints_without_the_features_that_replace_letters(self):
 		"""A font may print „№“ for „Nr.“ through a ligature; the Chromium-based generator applies liga, clig, calt
-		and rlig unasked, measured with Chromium 156."""
+		and rlig unasked, measured with Chromium 156. wkhtmltopdf 0.12.6.1 applies liga where the text is rendered for
+		legibility, which the stylesheet of Frappe asks for in the foot of a page and no property but text-rendering
+		takes back."""
 		rules = theme.font_features(theme.COMPANY, usable=True)
+		self.assertIn("text-rendering: optimizeSpeed;", rules)
 		self.assertIn("font-variant-ligatures: none;", rules)
 		for feature in ("liga", "clig", "dlig", "hlig", "calt", "rlig"):
 			with self.subTest(feature=feature):

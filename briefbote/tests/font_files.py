@@ -2,7 +2,7 @@
 third party: files that are no font, small fonts with just the tables the app reads, and a company font derived from
 the Inter the app ships (SIL Open Font License 1.1, no Reserved Font Name), which the PDF generators render.
 
-The company font is Inter under another name with every advance width widened, so that a printout shows at a glance
+The company font is Inter under another name set smaller, so that a printout shows at a glance
 and a measure proves which font set it and whose widths laid it out, and with a ligature of its own in a feature a
 browser applies unasked: it replaces „Nr.“ by a single dot, as fonts replace it by the numero sign „№“, so that a
 printout that applies it reads „USt-Id.:“ and is narrower by a measure no rounding explains. The printouts must
@@ -17,7 +17,9 @@ FONTS = Path(__file__).resolve().parents[1] / "public" / "fonts"
 TRUETYPE = b"\x00\x01\x00\x00"
 OPENTYPE = b"OTTO"
 FAMILY = "Beispiel Sans"
-WIDER = Fraction(112, 100)
+# How much smaller than Inter the company font of the proof is, outlines and widths alike: enough to tell the two
+# apart by a measure, and every line of the proof that fits in Inter still fits.
+SMALLER = Fraction(92, 100)
 SOURCES = {"Regular": "Inter-Regular.ttf", "Bold": "Inter-SemiBold.ttf"}
 
 
@@ -213,23 +215,20 @@ def ligature(feature: str, first: int, rest: list[int], glyph: int) -> bytes:
 	return header + scripts + features + lookups
 
 
-def _widened(found: dict[str, bytes], factor: Fraction) -> bytes:
-	count = struct.unpack(">H", found["hhea"][34:36])[0]
-	data = found["hmtx"]
-	metrics = b"".join(
-		struct.pack(">H", round(struct.unpack(">H", data[4 * index : 4 * index + 2])[0] * factor))
-		+ data[4 * index + 2 : 4 * index + 4]
-		for index in range(count)
-	)
-	return metrics + data[4 * count :]
+def _smaller(found: dict[str, bytes], factor: Fraction) -> bytes:
+	"""The head table with more units to the em, which sets every outline, advance and height of the font smaller
+	alike, as a font of smaller letters is."""
+	data = found["head"]
+	units = round(struct.unpack(">H", data[18:20])[0] / factor)
+	return data[:18] + struct.pack(">H", units) + data[20:]
 
 
 def company(weight: str = "Regular", feature: str = "liga") -> bytes:
-	"""The company font of the proof in the weight Regular or Bold: Inter as „Beispiel Sans“, every glyph wider by
-	WIDER, with a ligature in the feature that sets a single dot for „Nr.“."""
+	"""The company font of the proof in the weight Regular or Bold: Inter as „Beispiel Sans“, smaller by SMALLER,
+	with a ligature in the feature that sets a single dot for „Nr.“."""
 	version, found = tables((FONTS / SOURCES[weight]).read_bytes())
 	glyphs = _glyphs(found)
 	found["name"] = name_table(FAMILY, weight)
-	found["hmtx"] = _widened(found, WIDER)
+	found["head"] = _smaller(found, SMALLER)
 	found["GSUB"] = ligature(feature, glyphs["N"], [glyphs["r"], glyphs["."]], glyphs["."])
 	return assemble(version, found)

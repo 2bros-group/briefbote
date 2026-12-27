@@ -9,7 +9,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.translate import print_language
 
 from briefbote.briefbote import printing, setup
-from briefbote.layout import metrics, theme
+from briefbote.layout import font, metrics, theme
 from briefbote.setup import check as checks
 from briefbote.tests import font_files
 from briefbote.tests import print_documents as documents
@@ -22,6 +22,7 @@ FACE = re.compile(
 )
 NO_FONT = "/private/files/briefbote-proof-no-font.ttf"
 LACKING = "/private/files/briefbote-proof-font-lacking.ttf"
+WIDE = "/private/files/briefbote-proof-font-wide.ttf"
 
 
 class CompanyFontTest(IntegrationTestCase):
@@ -31,6 +32,7 @@ class CompanyFontTest(IntegrationTestCase):
 		documents.run()
 		documents.make_file(NO_FONT, b"<html><body>not found</body></html>")
 		documents.make_file(LACKING, font_files.small("ABCabc0123456789"))
+		documents.make_file(WIDE, font_files.small(font.REQUIRED, dict.fromkeys(font.REQUIRED, 900)))
 
 	def setUp(self):
 		self.addCleanup(metrics.use, None)
@@ -67,14 +69,14 @@ class CompanyFontTest(IntegrationTestCase):
 		self.assertEqual((inter["font_features"], system["font_features"], system["fonts"]), ("", "", ""))
 
 	def test_the_columns_are_as_wide_as_the_company_font_sets_their_figures(self):
-		"""The company font of the proof runs wider than Inter by font_files.WIDER."""
+		"""The company font of the proof is smaller than Inter by font_files.SMALLER."""
 		with print_language("de"):
 			inter = printing.briefbote_invoice(self.invoice())["columns"]
 			with settings_of(documents.COMPANY, documents.COMPANY_FONT):
-				wide = printing.briefbote_invoice(self.invoice())["columns"]
+				narrow = printing.briefbote_invoice(self.invoice())["columns"]
 			again = printing.briefbote_invoice(self.invoice())["columns"]
-		self.assertGreater(wide["amount"], inter["amount"])
-		self.assertLess(wide["description"], inter["description"])
+		self.assertLess(narrow["amount"], inter["amount"])
+		self.assertGreater(narrow["description"], inter["description"])
 		self.assertEqual(again, inter)
 
 	def test_the_printout_carries_the_font_and_loads_nothing(self):
@@ -102,12 +104,11 @@ class CompanyFontTest(IntegrationTestCase):
 				self.assertEqual(letter["font_features"], "")
 
 	def check(self, values: dict) -> dict[str, str]:
-		"""The findings of the check but those on the foot, which the wider font fills earlier."""
+		"""The findings of the check but the one on the English foot, which the proof has in every font."""
+		foot = checks.FOOT_TOO_LONG.format("Register and Management", "5", "English")
 		with settings_of(documents.COMPANY, values):
 			found = setup.check(documents.COMPANY)
-		return {
-			finding["message"]: finding["level"] for finding in found if "footer" not in finding["message"]
-		}
+		return {finding["message"]: finding["level"] for finding in found if finding["message"] != foot}
 
 	def test_the_check_has_nothing_to_say_about_the_company_font_of_the_proof(self):
 		self.assertEqual(self.check(documents.COMPANY_FONT), {})
@@ -124,17 +125,14 @@ class CompanyFontTest(IntegrationTestCase):
 			self.check(documents.COMPANY_FONT | {"font_bold": LACKING}),
 			{
 				checks.FONT_LACKS.format(
-					"Font File Bold", " ".join(sorted(set(checks.font.REQUIRED) - set("ABCabc0123456789")))
+					"Font File Bold", " ".join(sorted(set(font.REQUIRED) - set("ABCabc0123456789")))
 				): "warning"
 			},
 		)
 
 	def test_the_check_measures_the_foot_with_the_company_font(self):
-		"""Wider letters wrap a line of the foot earlier: the German foot of the proof fits four lines in Inter and
-		needs a fifth in the company font of the proof."""
-		german = checks.FOOT_TOO_LONG.format("Register and Management", "5", "German")
-		with settings_of(documents.COMPANY, documents.COMPANY_FONT):
-			wide = [finding["message"] for finding in setup.check(documents.COMPANY)]
-		inter = [finding["message"] for finding in setup.check(documents.COMPANY)]
-		self.assertIn(german, wide)
-		self.assertNotIn(german, inter)
+		"""Wide letters wrap a line of the foot earlier: the German foot of the proof fits four lines in Inter and
+		needs more in a font whose every letter is 0.9 em wide."""
+		wide = self.check({"font": "Company font", "font_regular": WIDE, "font_bold": WIDE})
+		self.assertEqual([message for message in self.check({}) if "German" in message], [])
+		self.assertTrue([message for message in wide if "German" in message and "footer" in message], wide)
