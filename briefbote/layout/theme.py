@@ -17,7 +17,7 @@ SYSTEM = "System sans-serif"
 SYSTEM_STACK = '"Nimbus Sans", "Liberation Sans", Arial, Helvetica, sans-serif'
 COMPANY = "Company font"
 # The family name a font of the company prints under, whatever its file calls it.
-COMPANY_FAMILY = "Briefbote Company"
+COMPANY_FAMILY = "Company Font"
 # The OpenType features that replace a sequence of letters by another glyph, as a ligature „№“ for „Nr.“ does. The
 # Chromium-based generator applies liga, clig, calt and rlig unasked (measured with Chromium 156); font-variant-
 # ligatures: none leaves rlig on, so each is switched off by name. wkhtmltopdf 0.12.6.1 knows neither property and
