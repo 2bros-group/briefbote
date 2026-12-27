@@ -3,7 +3,8 @@
 	right edge, where the information block of DIN 5008 ends, so that logo, information block, table and footer share
 	one right edge (briefbote/layout/din5008.py), the font Inter embedded from the app or the font of the company
 	embedded from its files, without the features that replace letters (briefbote/layout/theme.py), black on white
-	with grey rules. Classes of their own
+	with grey rules; behind every page, where the settings ask for it, the letter paper of the company as an image
+	(briefbote/layout/paper.py). Classes of their own
 	under .bb, since Frappe's print stylesheet styles bare elements and classes. Both PDF generators of Frappe read the
 	page margins from the rule on .print-format alone; wkhtmltopdf ignores @page, page-break-after and flexbox, so the
 	sheet keeps to blocks, tables and absolute positions, and keeps rows and blocks together with
@@ -54,9 +55,9 @@
 	{%- if letter.paper %}
 	{%- set paper = letter.paper %}
 
-	/* The letter paper of the company as an image behind every page (briefbote/layout/paper.py): each part a box at
-	   its place on the sheet that shows the image of the whole sheet shifted to that place, below the content. The
-	   document is a layer of its own, so that the parts lie above its background and below its text. */
+	/* The letter paper of the company as an image behind every page: each part a box at its place on the sheet
+	   that shows the image of the whole sheet shifted to that place, below the content. The document is a layer of
+	   its own, so that the parts lie above its background and below its text. */
 	.print-format-gutter > .print-format {
 		position: relative;
 		z-index: 0;
